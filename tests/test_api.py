@@ -33,6 +33,8 @@ def test_build_and_train(client):
     assert 'network' in d2
     assert 'error' in d2
     assert isinstance(d2['error'], float)
+    assert 'previous_network' in d2
+    assert d2['previous_network']['weights'] != d2['network']['weights']
     # perform full training
     resp3 = client.post('/api/train_full?steps=5')
     assert resp3.status_code == 200

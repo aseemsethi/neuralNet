@@ -44,10 +44,13 @@ A simple experimental application demonstrating a **Python backend** with a **D3
 
    *If clicking **Build Network** appears to do nothing, open the browser's developer console (Ctrl+Shift+I) and look for logging or errors.*
 
+After each training step the previous weights are briefly shown as grey lines beneath the current links, allowing you to compare how the weights changed on that step.
+
+The javascript that drives the UI is located in `frontend/app.js` to avoid inline script restrictions in certain hosting environments.
 ## Development
 
 - Add new endpoints in `backend/app.py` and corresponding logic in `backend/model.py`.
-- Frontend scripts live in `frontend/index.html`; D3 is loaded from CDN.
+- Frontend logic lives in `frontend/app.js` (loaded by `index.html`); D3 is loaded from CDN.
 - Tests are currently under `tests/`; run with `pytest` from the repo root.
 
 The frontend provides controls for specifying the number of layers and neurons, building a fully connected network, and stepping through or running a simulated training process. The backend exposes minimal JSON APIs and contains a tiny `SimpleNeuralNetwork` implementation using NumPy.

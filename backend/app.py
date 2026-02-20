@@ -46,11 +46,16 @@ def train_step():
     inp = np.random.randn(network.layer_sizes[0])
     target = np.random.randn(network.layer_sizes[-1])
     learning_rate = float(request.args.get("lr", 0.1))
+    # capture previous weights before modification
+    prev_weights = [w.copy() for w in network.weights]
     # compute output and error before updating weights
     output, _, _ = network.forward(inp)
     error = float(np.mean((output - target.reshape(-1, 1)) ** 2))
     network.backprop(inp, target, learning_rate=learning_rate)
-    return jsonify({"network": network.to_dict(), "error": error})
+    resp = {"network": network.to_dict(), "error": error,
+            "previous_network": {"layer_sizes": network.layer_sizes,
+                                  "weights": [w.tolist() for w in prev_weights]}}
+    return jsonify(resp)
 
 @app.route("/api/train_full", methods=["POST"])
 def train_full():
