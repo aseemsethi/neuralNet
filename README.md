@@ -40,7 +40,7 @@ A simple experimental application demonstrating a **Python backend** with a **D3
    ```
    Then visit <http://localhost:8000> in your browser.
 
-4. **Train**: Use the form to build a network; then use the "Step Training" or "Run Training" buttons. The current simulation displays link colors (green/red) and thickness proportional to weight magnitude, and shows the most recent mean‑squared error value next to the controls.
+4. **Train**: Use the form to build a network; then use the "Step Training" or "Run Training" buttons. The current simulation displays link colors (green/red) and thickness proportional to weight magnitude; **numeric weight labels** (slightly enlarged for readability) are also shown on each connection. The visualization area has been expanded to 1600×800 pixels so larger networks are easier to inspect. Layers are now spaced farther apart horizontally to reduce label overlap; labels also receive a tiny vertical shift based on neuron indices to keep them from stacking. The page shows the most recent mean‑squared error value next to the controls.
 
    *If clicking **Build Network** appears to do nothing, open the browser's developer console (Ctrl+Shift+I) and look for logging or errors.*
 

@@ -12,7 +12,7 @@
 
 - **`SimpleNeuralNetwork`**: supports arbitrary layer lengths, uses sigmoid activation, contains `forward`, `backprop`, and serialization helpers. Numeric arrays are converted to/from nested lists for JSON.
 - **API endpoints** in `app.py`: validation occurs on incoming JSON; a global `network` variable holds the single model instance for development simplicity. Training endpoints generate random input/target pairs.
-- **Frontend logic**: "build", "step", and "run" buttons are wired to fetch calls. The `drawNetwork` function calculates positions and draws nodes/links with D3, styling links' stroke width and color based on their associated weights. The page also shows the most recent training error returned by the backend. `index.html` is the canonical example for future UI work.
+- **Frontend logic**: "build", "step", and "run" buttons are wired to fetch calls. The `drawNetwork` function calculates positions and draws nodes/links with D3, styling links' stroke width and color based on their associated weights and adding text labels with numeric weight values. It also applies a horizontal spacing multiplier to keep layers apart and prevent label collisions. The page shows the most recent training error returned by the backend. `index.html` is the canonical example for future UI work.
 
 ## Developer Workflows
 

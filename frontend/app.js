@@ -87,7 +87,9 @@ function drawNetwork(net, prevNet=null) {
                     links.push({
                         source: `l${li-1}n${prev}`,
                         target: `l${li}n${ni}`,
-                        weight: weights[li-1][ni][prev]
+                        weight: weights[li-1][ni][prev],
+                        srcIndex: prev,
+                        tgtIndex: ni
                     });
                 }
             }
@@ -126,15 +128,44 @@ function drawNetwork(net, prevNet=null) {
             return `translate(${x},${y})`;
         });
     nodeSel.append('circle').attr('r', 10);
-    svg.selectAll('.link').data(links).enter()
-        .append('line')
-        .attr('class', 'link')
-        .attr('x1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.layer + 1) * hSpacing); })
-        .attr('y1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.index + 1) * (height / (layerSizes[src.layer] + 1))); })
-        .attr('x2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.layer + 1) * hSpacing); })
-        .attr('y2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.index + 1) * (height / (layerSizes[tgt.layer] + 1))); })
-        .attr('stroke-width', d => Math.max(1, Math.abs(d.weight) * 2))
-        .attr('stroke', d => d.weight > 0 ? '#2a9d8f' : '#e76f51');
+const linkSelection = svg.selectAll('.link').data(links).enter()
+            .append('line')
+            .attr('class', 'link')
+            .attr('x1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.layer + 1) * hSpacing); })
+            .attr('y1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.index + 1) * (height / (layerSizes[src.layer] + 1))); })
+            .attr('x2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.layer + 1) * hSpacing); })
+            .attr('y2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.index + 1) * (height / (layerSizes[tgt.layer] + 1))); })
+            .attr('stroke-width', d => Math.max(1, Math.abs(d.weight) * 2))
+            .attr('stroke', d => d.weight > 0 ? '#2a9d8f' : '#e76f51');
+        // add weight text labels close to each link, offset perpendicular to avoid overlap
+        const maxLayer = Math.max(...layerSizes);
+        svg.selectAll('.link').each(function(d) {
+            const line = d3.select(this);
+            const x1 = +line.attr('x1');
+            const y1 = +line.attr('y1');
+            const x2 = +line.attr('x2');
+            const y2 = +line.attr('y2');
+            const mx = (x1 + x2) / 2;
+            const my = (y1 + y2) / 2;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.sqrt(dx*dx + dy*dy) || 1;
+            const ux = -dy / len;
+            const uy = dx / len;
+            // vertical shift based on difference in neuron indices
+            const idxDiff = d.srcIndex - d.tgtIndex;
+            const verticalOffset = idxDiff * (height / (maxLayer + 1)) * 0.2;
+            svg.append('text')
+                .attr('class', 'link-label')
+                .attr('x', mx + ux * 14)
+                .attr('y', my + uy * 14 + verticalOffset)
+                .attr('font-size', '14px')
+                .attr('font-weight', 'bold')
+                .attr('fill', '#333')
+                .attr('text-anchor', 'middle')
+                .attr('alignment-baseline', 'middle')
+                .text(d.weight.toFixed(2));
+        });
 }
 
 // attach handlers after DOM is ready
