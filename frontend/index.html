@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Neural Network Builder</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        #network { border: 1px solid #ccc; width: 800px; height: 400px; }
+        .node circle { fill: steelblue; }
+        .link { stroke: #999; stroke-width: 1px; }
+    </style>
+</head>
+<body>
+    <h1>Neural Network Simulator</h1>
+
+    <div>
+        <label>Layers (comma-separated neurons per layer): </label>
+        <input type="text" id="layerInput" placeholder="e.g. 3,5,2" size="30" />
+        <button id="buildBtn">Build Network</button>
+    </div>
+
+    <div>
+        <button id="stepBtn" disabled>Step Training</button>
+        <button id="runBtn" disabled>Run Training</button>
+        <label>Steps: <input type="number" id="stepsInput" value="100" min="1" style="width:60px;" /></label>
+        <span id="errorDisplay" style="margin-left:20px; font-weight:bold;"></span>
+    </div>
+
+    <svg id="network"></svg>
+
+    <script>
+    // use a relative base so that the client talks to whatever origin served
+    // the page.  this avoids issues when the app is accessed through a
+    // forwarded host/port (e.g. Codespaces preview) where `localhost` refers
+    // to the client machine instead of the container.
+    const apiBase = "/api";
+    let currentNetwork = null;
+
+    document.getElementById('buildBtn').addEventListener('click', async () => {
+        console.log('build button clicked');
+        const raw = document.getElementById('layerInput').value;
+        console.log('raw input', raw);
+        const layers = raw
+            .split(',')
+            .map(s => parseInt(s.trim()))
+            .filter(n => !isNaN(n));
+        console.log('parsed layers', layers);
+        if (layers.length < 2) {
+            alert('Please specify at least two layer sizes');
+            return;
+        }
+        try {
+            const res = await fetch(apiBase + '/build_network', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({layers})
+            });
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`HTTP ${res.status}: ${text}`);
+            }
+            const data = await res.json();
+            console.log('build response', data);
+            if (data.status === 'ok') {
+                currentNetwork = data.network;
+                drawNetwork(currentNetwork);
+                document.getElementById('stepBtn').disabled = false;
+                document.getElementById('runBtn').disabled = false;
+            } else {
+                alert('Error building network: ' + JSON.stringify(data));
+            }
+        } catch (e) {
+            console.error('build_network failed', e);
+            alert('Failed to build network: ' + e.message);
+        }
+    });
+
+    document.getElementById('stepBtn').addEventListener('click', async () => {
+        if (!currentNetwork) return;
+        const res = await fetch(apiBase + '/train_step', { method: 'POST' });
+        const data = await res.json();
+        currentNetwork = data.network;
+        if (data.error !== undefined) {
+            document.getElementById('errorDisplay').textContent =
+                `last error: ${data.error.toFixed(4)}`;
+        }
+        drawNetwork(currentNetwork);
+    });
+
+    document.getElementById('runBtn').addEventListener('click', async () => {
+        if (!currentNetwork) return;
+        const steps = parseInt(document.getElementById('stepsInput').value) || 100;
+        const res = await fetch(apiBase + '/train_full?steps=' + steps, { method: 'POST' });
+        const data = await res.json();
+        currentNetwork = data.network;
+        if (data.error !== undefined) {
+            document.getElementById('errorDisplay').textContent =
+                `last error: ${data.error.toFixed(4)}`;
+        }
+        drawNetwork(currentNetwork);
+    });
+
+    function drawNetwork(net) {
+        const svg = d3.select('#network');
+        svg.selectAll('*').remove();
+        if (!net) return;
+        const layerSizes = net.layer_sizes;
+        const weights = net.weights; // array of matrices
+        const width = parseInt(svg.style('width'));
+        const height = parseInt(svg.style('height'));
+        const hSpacing = width / (layerSizes.length + 1);
+        const nodes = [];
+        const links = [];
+        layerSizes.forEach((size, li) => {
+            for (let ni = 0; ni < size; ni++) {
+                nodes.push({id: `l${li}n${ni}`, layer: li, index: ni});
+                if (li > 0) {
+                    for (let prev = 0; prev < layerSizes[li-1]; prev++) {
+                        const wVal = weights[li-1][ni][prev];
+                        links.push({source: `l${li-1}n${prev}`, target: `l${li}n${ni}`, weight: wVal});
+                    }
+                }
+            }
+        });
+        const nodeSel = svg.selectAll('.node').data(nodes).enter()
+            .append('g').attr('class', 'node')
+            .attr('transform', d => {
+                const x = (d.layer + 1) * hSpacing;
+                const y = (d.index + 1) * (height / (layerSizes[d.layer] + 1));
+                return `translate(${x},${y})`;
+            });
+        nodeSel.append('circle').attr('r', 10);
+        svg.selectAll('.link').data(links).enter()
+            .append('line')
+            .attr('class', 'link')
+            .attr('x1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.layer + 1) * hSpacing); })
+            .attr('y1', d => { const src = nodes.find(n=>n.id===d.source); return ((src.index + 1) * (height / (layerSizes[src.layer] + 1))); })
+            .attr('x2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.layer + 1) * hSpacing); })
+            .attr('y2', d => { const tgt = nodes.find(n=>n.id===d.target); return ((tgt.index + 1) * (height / (layerSizes[tgt.layer] + 1))); })
+            .attr('stroke-width', d => Math.max(1, Math.abs(d.weight) * 2))
+            .attr('stroke', d => d.weight > 0 ? '#2a9d8f' : '#e76f51');
+    }
+    </script>
+</body>
+</html>
